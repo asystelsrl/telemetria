@@ -1,0 +1,780 @@
+/* ==========================================================================
+   MOTORSPORT TELEMETRY DESIGN SYSTEM
+   ========================================================================== */
+:root {
+  --bg-main: #05070a;
+  --bg-card: rgba(14, 18, 24, 0.75);
+  --bg-sidebar: rgba(10, 12, 16, 0.9);
+  --border-color: rgba(255, 255, 255, 0.08);
+  
+  /* Palette Sportiva Neon */
+  --neon-cyan: #00e5ff;    /* Velocità */
+  --neon-green: #00e676;   /* Throttle / Forza Destra */
+  --neon-red: #ff1744;     /* Brake / Forza Sinistra */
+  --neon-orange: #ff9100;  /* Accelerazione / G-Force */
+  
+  --text-main: #f1f5f9;
+  --text-muted: #64748b;
+  
+  --font-hud: 'Orbitron', sans-serif;
+  --font-mono: 'Share Tech Mono', monospace;
+  --font-sans: 'Inter', sans-serif;
+}
+
+/* Reset base */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  height: 100vh;
+  overflow: hidden;
+  background-image: 
+    radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.6) 0%, rgba(5, 7, 10, 1) 90%),
+    linear-gradient(rgba(255, 255, 255, 0.01) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.01) 1px, transparent 1px);
+  background-size: 100% 100%, 30px 30px, 30px 30px;
+}
+
+/* Layout principale */
+.dashboard-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+}
+
+.main-header {
+  height: 60px;
+  background: var(--bg-sidebar);
+  border-bottom: 1px solid var(--border-color);
+  backdrop-filter: blur(12px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 20px;
+  box-shadow: 0 5px 25px rgba(0, 0, 0, 0.6);
+  z-index: 100;
+}
+
+.header-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.telemetry-badge {
+  background: linear-gradient(135deg, var(--neon-red), #b71c1c);
+  color: white;
+  font-family: var(--font-hud);
+  font-weight: 900;
+  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  letter-spacing: 2px;
+  box-shadow: 0 0 15px rgba(255, 23, 68, 0.35);
+}
+
+.app-title {
+  font-family: var(--font-hud);
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 2px;
+  color: #fff;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+}
+
+.header-status-panel {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
+
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-hud);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.status-dot.online {
+  background-color: var(--neon-green);
+  box-shadow: 0 0 10px var(--neon-green);
+}
+
+.status-dot.offline {
+  background-color: var(--neon-red);
+  box-shadow: 0 0 10px var(--neon-red);
+}
+
+#status-calibration .val {
+  font-family: var(--font-hud);
+  font-weight: bold;
+  color: var(--neon-orange);
+  text-shadow: 0 0 5px rgba(255, 145, 0, 0.4);
+}
+
+.workspace {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ==========================================================================
+   VIDEO GRID LAYOUTS
+   ========================================================================== */
+.video-grid {
+  flex: 1;
+  padding: 15px;
+  display: grid;
+  gap: 15px;
+  transition: all 0.4s ease;
+  position: relative;
+}
+
+.video-grid.side-by-side {
+  grid-template-columns: 1fr 1fr;
+}
+
+.video-grid.pip {
+  grid-template-columns: 1fr;
+}
+
+.video-grid.pip #card-cam1 {
+  grid-row: 1;
+  grid-column: 1;
+  z-index: 10;
+}
+
+.video-grid.pip #card-cam2 {
+  position: absolute;
+  bottom: 25px;
+  right: 25px;
+  width: 340px;
+  height: 191px;
+  z-index: 20;
+  box-shadow: 0 15px 35px rgba(0,0,0,0.9);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+}
+
+.video-grid.single {
+  grid-template-columns: 1fr;
+}
+
+.video-grid.single #card-cam2 {
+  display: none;
+}
+
+/* Video Cards */
+.video-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(8px);
+  transition: all 0.3s ease;
+}
+
+.video-card:hover {
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.video-header {
+  height: 42px;
+  background: rgba(10, 14, 20, 0.95);
+  border-bottom: 1px solid var(--border-color);
+  padding: 0 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 15;
+}
+
+.cam-badge {
+  font-family: var(--font-hud);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pulse-red, .pulse-green {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.pulse-red {
+  background-color: var(--neon-red);
+  box-shadow: 0 0 8px var(--neon-red);
+  animation: pulse-light 2s infinite;
+}
+.pulse-green {
+  background-color: var(--neon-green);
+  box-shadow: 0 0 8px var(--neon-green);
+  animation: pulse-light 2s infinite;
+}
+
+@keyframes pulse-light {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.4); opacity: 0.3; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.cam-select {
+  background: rgba(0, 0, 0, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: var(--text-main);
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  outline: none;
+}
+
+.btn-icon {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px 6px;
+  transition: color 0.2s;
+}
+
+.btn-icon:hover {
+  color: #fff;
+}
+
+.video-wrapper {
+  flex: 1;
+  position: relative;
+  background-color: #020305;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: none;
+}
+
+.cam-fallback {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+/* ==========================================================================
+   MOTORSPORT HUD OVERLAY
+   ========================================================================== */
+.hud-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 5;
+  pointer-events: none;
+  font-family: var(--font-hud);
+  color: #fff;
+  opacity: 0.9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Tachimetro Digitale Centrale */
+.hud-speedometer-dial {
+  position: absolute;
+  bottom: 25px;
+  width: 160px;
+  height: 90px;
+  background: rgba(5, 8, 12, 0.85);
+  border: 1.5px solid rgba(0, 229, 255, 0.4);
+  border-bottom: none;
+  border-radius: 50px 50px 0 0;
+  box-shadow: 0 -8px 25px rgba(0, 229, 255, 0.15);
+  backdrop-filter: blur(4px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 15px;
+}
+
+.hud-speedometer-dial::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  right: 3px;
+  bottom: 0;
+  border-radius: 47px 47px 0 0;
+  border: 1px dashed rgba(0, 229, 255, 0.15);
+  pointer-events: none;
+}
+
+.hud-dial-val {
+  font-family: var(--font-mono);
+  font-size: 38px;
+  font-weight: 900;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 10px rgba(0, 229, 255, 0.7);
+  line-height: 1;
+}
+
+.hud-dial-unit {
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 1.5px;
+  margin-top: 2px;
+}
+
+/* Box Accelerometro */
+.hud-accel-box {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  background: rgba(5, 8, 12, 0.8);
+  border: 1px solid rgba(255, 145, 0, 0.3);
+  padding: 10px 15px;
+  border-radius: 6px;
+  backdrop-filter: blur(2px);
+  width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.acc-label {
+  font-size: 9px;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+}
+
+.acc-bar-container {
+  width: 100%;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Barra accelerazione con centro zero: a sinistra negativo, a destra positivo */
+.acc-bar-fill {
+  position: absolute;
+  left: 50%;
+  height: 100%;
+  width: 0%;
+  background: var(--neon-orange);
+  box-shadow: 0 0 8px var(--neon-orange);
+  transition: width 0.1s ease, left 0.1s ease;
+}
+
+.acc-val {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: bold;
+  color: var(--neon-orange);
+  text-shadow: 0 0 5px rgba(255, 145, 0, 0.5);
+}
+
+/* LED Vertical Bars per le Forze */
+.hud-forces-container {
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 20px;
+  background: rgba(5, 8, 12, 0.8);
+  border: 1px solid var(--border-color);
+  padding: 15px 18px;
+  border-radius: 8px;
+  backdrop-filter: blur(2px);
+}
+
+.hud-force-bar-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-force-label {
+  font-size: 8px;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+}
+
+.led-bar-vertical {
+  width: 16px;
+  height: 180px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 3px;
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  overflow: hidden;
+}
+
+/* Riempimento barre LED */
+.led-bar-fill {
+  width: 100%;
+  transition: height 0.08s linear;
+}
+
+.brake .led-bar-fill {
+  background: linear-gradient(0deg, #d50000 0%, var(--neon-red) 100%);
+  box-shadow: 0 0 10px var(--neon-red);
+}
+
+.throttle .led-bar-fill {
+  background: linear-gradient(0deg, #00c853 0%, var(--neon-green) 100%);
+  box-shadow: 0 0 10px var(--neon-green);
+}
+
+.hud-force-val {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.brake + .hud-force-val { color: var(--neon-red); }
+.throttle + .hud-force-val { color: var(--neon-green); }
+
+/* Info Modulo HUD */
+.hud-module-info {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: rgba(5,8,12,0.6);
+  padding: 4px 8px;
+  border-radius: 4px;
+  color: var(--text-muted);
+}
+
+.hud-module-info span {
+  color: #fff;
+  font-weight: bold;
+}
+
+/* Hide HUD overlay if cam2 selected or not primary */
+.video-card:not(.active-hud) .hud-overlay {
+  display: none;
+}
+
+/* ==========================================================================
+   SIDEBAR CONTROLS & CALIBRATION
+   ========================================================================== */
+.sidebar {
+  width: 350px;
+  background: var(--bg-sidebar);
+  border-left: 1px solid var(--border-color);
+  backdrop-filter: blur(12px);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+  box-shadow: -5px 0 25px rgba(0, 0, 0, 0.5);
+}
+
+.sidebar-widget {
+  background: rgba(20, 26, 35, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sidebar-widget h3 {
+  font-family: var(--font-hud);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: var(--neon-cyan);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 8px;
+}
+
+.btn-group {
+  display: flex;
+  gap: 6px;
+}
+
+.btn {
+  flex: 1;
+  background: rgba(30, 41, 59, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-main);
+  padding: 8px 10px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-family: var(--font-hud);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+
+.btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.btn.active {
+  background: rgba(0, 229, 255, 0.2);
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.25);
+  color: #fff;
+}
+
+.btn.btn-action {
+  background: rgba(255, 145, 0, 0.1);
+  border-color: rgba(255, 145, 0, 0.4);
+  color: var(--neon-orange);
+  padding: 6px 8px;
+  font-size: 9px;
+  width: 100%;
+}
+
+.btn.btn-action:hover:not(:disabled) {
+  background: rgba(255, 145, 0, 0.2);
+}
+
+.btn.btn-red {
+  background: rgba(255, 23, 68, 0.1);
+  border-color: rgba(255, 23, 68, 0.3);
+  color: var(--neon-red);
+}
+
+.btn.btn-red:hover {
+  background: rgba(255, 23, 68, 0.2);
+}
+
+.btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* Calibration Wizard Form */
+.calibration-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.calibration-form .row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.calibration-form .label {
+  color: var(--text-muted);
+}
+
+.calibration-form .val {
+  font-weight: bold;
+}
+
+.calibration-form .val.accent {
+  color: #fff;
+}
+
+.cal-instructions {
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1.3;
+  margin-bottom: 8px;
+}
+
+.cal-inputs-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: rgba(0, 0, 0, 0.2);
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.03);
+}
+
+.input-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.input-row label {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.input-row input {
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 4px 8px;
+  width: 70px;
+  text-align: right;
+  outline: none;
+}
+
+.input-row input:focus {
+  border-color: var(--neon-cyan);
+}
+
+.cal-point-status {
+  font-size: 9px;
+  color: var(--text-muted);
+  margin-top: -2px;
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+.cal-buttons-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.formula-box {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px dashed rgba(255, 255, 255, 0.1);
+  padding: 8px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.formula-box span {
+  color: var(--neon-orange);
+  font-weight: bold;
+}
+
+/* List details */
+.data-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.data-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px dashed rgba(255,255,255,0.04);
+  padding-bottom: 6px;
+  font-size: 11px;
+}
+
+.data-list .label {
+  color: var(--text-muted);
+}
+
+.data-list .val {
+  font-family: var(--font-mono);
+  font-weight: bold;
+}
+
+.data-list .val.accent {
+  color: #fff;
+}
+
+/* Console System Logs */
+.flex-grow {
+  flex-grow: 1;
+}
+
+.console-box {
+  background: #020305;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+  padding: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #8fa0b0;
+  height: 120px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.log-entry.system { color: #6d8294; }
+.log-entry.udp { color: var(--neon-green); }
+.log-entry.error { color: var(--neon-red); }
+.log-entry.websocket { color: var(--neon-cyan); }
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.1);
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--neon-cyan);
+}
+
+/* ==========================================================================
+   RECORDING STATE & ANIMATION
+   ========================================================================== */
+@keyframes blink-red {
+  0% { opacity: 1; }
+  50% { opacity: 0.3; }
+  100% { opacity: 1; }
+}
+
+.rec-active {
+  color: var(--neon-red) !important;
+  animation: blink-red 1s infinite;
+  text-shadow: 0 0 8px var(--neon-red);
+}

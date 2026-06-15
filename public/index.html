@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Motorsport Telemetry & Video Overlay</title>
+  <!-- Google Fonts per stile sportivo e tecnico -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Share+Tech+Mono&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <div class="dashboard-container">
+    
+    <!-- Header superiore -->
+    <header class="main-header">
+      <div class="header-logo">
+        <span class="telemetry-badge">RACING</span>
+        <span class="app-title">TELEMETRY SYSTEM</span>
+      </div>
+      
+      <!-- Status di sistema -->
+      <div class="header-status-panel">
+        <div class="status-item" id="status-websocket">
+          <span class="status-dot offline"></span> SERVER: <span class="status-text">OFFLINE</span>
+        </div>
+        <div class="status-item" id="status-udp">
+          <span class="status-dot offline"></span> UDP (192.168.17.17): <span class="status-text">OFFLINE</span>
+        </div>
+        <div class="status-item" id="status-calibration">
+          <span class="label">CAL:</span>
+          <span class="val" id="header-cal-val">NON VALIDA</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Area principale -->
+    <main class="workspace">
+      
+      <!-- Layout Video -->
+      <section class="video-grid side-by-side" id="video-layout-container">
+        
+        <!-- Camera 1: Pista / Frontale -->
+        <div class="video-card active-hud" id="card-cam1">
+          <div class="video-header">
+            <span class="cam-badge"><span class="pulse-red"></span>CAM 1 - TRACK CAM</span>
+            <div class="cam-controls">
+              <select id="select-cam1" class="cam-select">
+                <option value="sim">Simulatore Pista (Fallback)</option>
+              </select>
+              <button class="btn-icon" id="btn-fullscreen-cam1" title="Schermo Intero">⛶</button>
+            </div>
+          </div>
+          
+          <div class="video-wrapper">
+            <video id="video-cam1" autoplay playsinline muted></video>
+            <canvas id="canvas-cam1-fallback" class="cam-fallback"></canvas>
+            
+            <!-- OVERLAY TELEMETRIA MOTORSPORT -->
+            <div class="hud-overlay" id="hud-overlay-container">
+              
+              <!-- Tachimetro centrale in basso / superiore -->
+              <div class="hud-speedometer-dial">
+                <div class="hud-dial-val" id="hud-speed-val">0.0</div>
+                <div class="hud-dial-unit">KM/H</div>
+              </div>
+
+              <!-- Accelerometro lineare / G-Force Bar -->
+              <div class="hud-accel-box">
+                <div class="acc-label">ACCELERAZIONE</div>
+                <div class="acc-bar-container">
+                  <div class="acc-bar-fill" id="hud-acc-bar"></div>
+                </div>
+                <div class="acc-val" id="hud-acc-val">0 m/s²</div>
+              </div>
+
+              <!-- LED BAR: Forza Sinistra (Freno/SX) & Forza Destra (Acc/DX) -->
+              <div class="hud-forces-container">
+                <!-- Forza Sinistra (Brake / Rosso) -->
+                <div class="hud-force-bar-wrapper">
+                  <div class="hud-force-label">FORZA SX</div>
+                  <div class="led-bar-vertical brake">
+                    <div class="led-bar-fill" id="hud-force-left-bar" style="height: 0%"></div>
+                  </div>
+                  <div class="hud-force-val" id="hud-force-left-val">0.0 kg</div>
+                </div>
+
+                <!-- Forza Destra (Throttle / Verde) -->
+                <div class="hud-force-bar-wrapper">
+                  <div class="hud-force-label">FORZA DX</div>
+                  <div class="led-bar-vertical throttle">
+                    <div class="led-bar-fill" id="hud-force-right-bar" style="height: 0%"></div>
+                  </div>
+                  <div class="hud-force-val" id="hud-force-right-val">0.0 kg</div>
+                </div>
+              </div>
+
+              <!-- Info Modulo -->
+              <div class="hud-module-info">
+                MODULO UDM: <span id="hud-module-id">-</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Camera 2: Abitacolo / Pedali -->
+        <div class="video-card" id="card-cam2">
+          <div class="video-header">
+            <span class="cam-badge"><span class="pulse-green"></span>CAM 2 - COCKPIT CAM</span>
+            <div class="cam-controls">
+              <select id="select-cam2" class="cam-select">
+                <option value="sim">Simulatore Abitacolo (Fallback)</option>
+              </select>
+              <button class="btn-icon" id="btn-fullscreen-cam2" title="Schermo Intero">⛶</button>
+            </div>
+          </div>
+          <div class="video-wrapper">
+            <video id="video-cam2" autoplay playsinline muted></video>
+            <canvas id="canvas-cam2-fallback" class="cam-fallback"></canvas>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Sidebar controlli e strumenti di calibrazione -->
+      <aside class="sidebar">
+        
+        <!-- Disposizione Layout -->
+        <div class="sidebar-widget">
+          <h3>DISPOSIZIONE SCHERMO</h3>
+          <div class="btn-group">
+            <button class="btn active" id="layout-side-by-side">Affiancato</button>
+            <button class="btn" id="layout-pip">PiP (Pista principale)</button>
+            <button class="btn" id="layout-single">Solo Pista</button>
+          </div>
+        </div>
+
+        <!-- Registrazione Video Sessione -->
+        <div class="sidebar-widget">
+          <h3>REGISTRAZIONE VIDEO</h3>
+          <div class="recording-panel">
+            <div class="row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 11px;">
+              <span class="label" style="color: var(--text-muted);">Stato Video:</span>
+              <span class="val font-mono" id="rec-status-text" style="color: var(--text-muted); font-weight: bold;">● STANDBY</span>
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-red" id="btn-start-record" style="font-weight: bold;">AVVIA REC</button>
+              <button class="btn" id="btn-stop-record" style="font-weight: bold;" disabled>STOP & SALVA</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Calibrazione della Forza -->
+        <div class="sidebar-widget">
+          <h3>CALIBRAZIONE CARICO (FORZA)</h3>
+          <div class="calibration-form">
+            <div class="row">
+              <span class="label">DM3 Attuale:</span>
+              <span class="val accent font-mono" id="cal-current-dm3">0</span>
+            </div>
+            <div class="row">
+              <span class="label">Forza Attuale:</span>
+              <span class="val accent font-mono" id="cal-current-kg">0.0 Kg</span>
+            </div>
+            <hr>
+            
+            <!-- Procedura guidata web -->
+            <div class="cal-wizard-step" id="cal-step-container">
+              <p class="cal-instructions">Taratura a due punti del sensore:</p>
+              
+              <div class="cal-inputs-group">
+                <div class="input-row">
+                  <label for="cal-p1-kg">Peso Punto 1 (Kg):</label>
+                  <input type="number" id="cal-p1-kg" value="0" step="1">
+                </div>
+                <button class="btn btn-action" id="btn-acquire-p1">Acquisisci Punto 1 (Zero)</button>
+                <div class="cal-point-status" id="cal-p1-status">Punto 1: Non acquisito</div>
+                
+                <hr>
+                
+                <div class="input-row">
+                  <label for="cal-p2-kg">Peso Punto 2 (Kg):</label>
+                  <input type="number" id="cal-p2-kg" value="30" step="1">
+                </div>
+                <button class="btn btn-action" id="btn-acquire-p2">Acquisisci Punto 2 (Peso)</button>
+                <div class="cal-point-status" id="cal-p2-status">Punto 2: Non acquisito</div>
+              </div>
+              
+              <div class="cal-buttons-row">
+                <button class="btn active" id="btn-web-save-cal" disabled>SALVA TARATURA</button>
+                <button class="btn btn-red" id="btn-web-reset-cal">RESET</button>
+              </div>
+            </div>
+
+            <div class="formula-box">
+              Formula attiva:<br>
+              <span id="cal-formula-text">Kg = m * DM3 + q</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Parametri Numerici Real-time -->
+        <div class="sidebar-widget">
+          <h3>TELEMETRIA NUMERICA</h3>
+          <ul class="data-list">
+            <li>
+              <span class="label">Velocità:</span>
+              <span class="val accent" id="side-speed">0.0 Km/h</span>
+            </li>
+            <li>
+              <span class="label">Accelerazione:</span>
+              <span class="val accent" id="side-accel">0 m/s²</span>
+            </li>
+            <li>
+              <span class="label">Forza SX Calcolata:</span>
+              <span class="val" id="side-force-left">0.0 Kg</span>
+            </li>
+            <li>
+              <span class="label">Forza DX Calcolata:</span>
+              <span class="val" id="side-force-right">0.0 Kg</span>
+            </li>
+            <li>
+              <span class="label">DM2 Raw (SX):</span>
+              <span class="val font-mono" id="side-raw-left">0</span>
+            </li>
+            <li>
+              <span class="label">DM3 Raw (DX):</span>
+              <span class="val font-mono" id="side-raw-right">0</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Log eventi -->
+        <div class="sidebar-widget flex-grow">
+          <h3>LOG EVENTI DI SISTEMA</h3>
+          <div class="console-box" id="system-logs">
+            <div class="log-entry system">[SISTEMA] Dashboard Motorsport pronta.</div>
+          </div>
+        </div>
+
+      </aside>
+
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
